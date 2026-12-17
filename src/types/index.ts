@@ -10,6 +10,10 @@ export interface Event {
   requires_health_declaration: boolean;
   health_declaration_text: string | null;
   what_to_bring: string | null;
+  /** 'participation' = regular event consent; 'media' = consent to publish photos in media. */
+  consent_type: 'participation' | 'media';
+  /** Media events only: where the photos will be published (shown to parents). */
+  media_outlets: string | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -35,6 +39,7 @@ export interface Submission {
   health_declaration_checked: boolean;
   health_notes: string | null;
   general_consent_checked: boolean;
+  /** Regular events: optional documentation photos. Media events: the answer (true = approves publication). */
   photo_consent_checked: boolean | null;
   signature_data_url: string | null;
   pdf_storage_path: string;

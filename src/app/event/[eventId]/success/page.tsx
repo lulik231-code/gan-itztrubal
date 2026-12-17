@@ -7,9 +7,10 @@ import Link from "next/link";
 export default async function SuccessPage({
   searchParams,
 }: {
-  searchParams: Promise<{ child?: string; edited?: string }>;
+  searchParams: Promise<{ child?: string; edited?: string; type?: string }>;
 }) {
-  const { child, edited } = await searchParams;
+  const { child, edited, type } = await searchParams;
+  const isMedia = type === "media";
 
   return (
     <div className="flex-1 flex flex-col">
@@ -21,7 +22,9 @@ export default async function SuccessPage({
             {edited ? "הטופס עודכן בהצלחה!" : "הטופס נשלח בהצלחה!"}
           </h2>
           <p className="text-pine-dark/80 leading-relaxed">
-            {child ? `ההסכמה עבור ${child} נקלטה ` : "ההסכמה נקלטה "}
+            {isMedia
+              ? child ? `התשובה עבור ${child} נקלטה ` : "התשובה נקלטה "
+              : child ? `ההסכמה עבור ${child} נקלטה ` : "ההסכמה נקלטה "}
             במערכת. {edited ? "תודה שעדכנתם את הטופס." : "תודה שמילאתם את הטופס."}
           </p>
           <p className="text-sm text-pine-dark/60 mt-3">

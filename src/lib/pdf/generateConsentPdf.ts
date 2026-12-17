@@ -5,6 +5,7 @@ import { splitHealthClauses } from "@/lib/healthDeclaration";
 import { regularFontBase64 } from "./fonts/regularFontBase64";
 import { boldFontBase64 } from "./fonts/boldFontBase64";
 import type { Event, Child, ParentFormInput } from "@/types";
+import { MEDIA_APPROVE_LABEL, MEDIA_DECLINE_LABEL } from "@/lib/mediaConsent";
 
 // ============================================================
 // Brand colors (mirrors the CSS tokens in globals.css) expressed as
@@ -85,6 +86,7 @@ interface GenerateConsentPdfParams {
  */
 export async function generateConsentPdf(params: GenerateConsentPdfParams): Promise<Uint8Array> {
   const { event, child, form, submittedAt } = params;
+  const isMedia = event.consent_type === "media";
 
   const pdfDoc = await PDFDocument.create();
   pdfDoc.registerFontkit(fontkit);
@@ -93,7 +95,7 @@ export async function generateConsentPdf(params: GenerateConsentPdfParams): Prom
   const font = await pdfDoc.embedFont(regular, { subset: true });
   const fontBold = await pdfDoc.embedFont(bold, { subset: true });
 
-  pdfDoc.setTitle(`טופס הסכמה - ${child.full_name} - ${event.title}`);
+  pdfDoc.setTitle(`${isMedia ? "אישור פרסום תמונות" : "טופס הסכמה"} - ${child.full_name} - ${event.title}`);
   pdfDoc.setLanguage("he");
 
   let page = pdfDoc.addPage([PAGE_W, PAGE_H]);
@@ -114,7 +116,7 @@ export async function generateConsentPdf(params: GenerateConsentPdfParams): Prom
   drawRTLLine(page, "גן אצטרובל", {
     rightX: RIGHT, y: PAGE_H - 45, size: 26, font: fontBold, color: COLOR.white,
   });
-  drawRTLLine(page, "טופס הסכמת הורים", {
+  drawRTLLine(page, isMedia ? "אישור הורים לפרסום תמונות במדיה" : "טופס הסכמת הורים", {
     rightX: RIGHT, y: PAGE_H - 70, size: 13, font, color: rgb(0.9, 0.93, 0.88),
   });
 
@@ -133,6 +135,15 @@ export async function generateConsentPdf(params: GenerateConsentPdfParams): Prom
 
   if (event.description) {
     y -= drawRTLParagraph(page, event.description, {
+      rightX: RIGHT, leftX: LEFT, y, size: 10.5, font, color: COLOR.pineDark, lineHeight: 15,
+    }) * 15;
+  }
+
+  if (isMedia && event.media_outlets?.trim()) {
+    y -= 8;
+    drawRTLLine(page, "איפה יפורסמו התמונות:", { rightX: RIGHT, y, size: 11, font: fontBold, color: COLOR.pineDark });
+    y -= 18;
+    y -= drawRTLParagraph(page, event.media_outlets.trim(), {
       rightX: RIGHT, leftX: LEFT, y, size: 10.5, font, color: COLOR.pineDark, lineHeight: 15,
     }) * 15;
   }
@@ -166,7 +177,7 @@ export async function generateConsentPdf(params: GenerateConsentPdfParams): Prom
   // ---------------------------------------------------------
   // Consent declaration text
   // ---------------------------------------------------------
-  drawRTLLine(page, "הצהרת הסכמה", { rightX: RIGHT, y, size: 14, font: fontBold, color: COLOR.pine });
+  drawRTLLine(page, isMedia ? "אישור פרסום תמונות" : "הצהרת הסכמה", { rightX: RIGHT, y, size: 14, font: fontBold, color: COLOR.pine });
   y -= 22;
   const consentLines = drawRTLParagraph(page, event.consent_text, {
     rightX: RIGHT, leftX: LEFT, y, size: 11, font, color: COLOR.pineDark, lineHeight: 16,
@@ -198,7 +209,12 @@ export async function generateConsentPdf(params: GenerateConsentPdfParams): Prom
     y -= linesNeeded * 14 + 10;
   };
 
-  if (event.requires_health_declaration) {
+  if (isMedia) {
+    checkboxRow(form.photoConsentChecked === true, MEDIA_APPROVE_LABEL);
+    checkboxRow(form.photoConsentChecked === false, MEDIA_DECLINE_LABEL);
+  }
+
+  if (!isMedia && event.requires_health_declaration) {
     const clauses = splitHealthClauses(event.health_declaration_text);
     const medical = form.healthNotes?.trim() || "לא דווחו פרטים רפואיים.";
     const medLines = wrapRTLParagraph(medical, RIGHT - LEFT, 10.5, font).length;
@@ -221,9 +237,11 @@ export async function generateConsentPdf(params: GenerateConsentPdfParams): Prom
     });
     y -= 8;
   }
-  checkboxRow(form.generalConsentChecked, "אני מסכים/ה להשתתפות ילדי באירוע המתואר לעיל.");
-  if (form.photoConsentChecked !== null) {
-    checkboxRow(form.photoConsentChecked, "אני מאשר/ת צילום ילדי לצרכי תיעוד בלבד (רשות).");
+  if (!isMedia) {
+    checkboxRow(form.generalConsentChecked, "אני מסכים/ה להשתתפות ילדי באירוע המתואר לעיל.");
+    if (form.photoConsentChecked !== null) {
+      checkboxRow(form.photoConsentChecked, "אני מאשר/ת צילום ילדי לצרכי תיעוד בלבד (רשות).");
+    }
   }
 
   y -= 6;

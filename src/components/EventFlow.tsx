@@ -6,7 +6,7 @@ import { ChildPicker } from "@/components/ChildPicker";
 import { ConsentForm, type ConsentFormInitialValues } from "@/components/ConsentForm";
 import { EditExistingSubmission } from "@/components/EditExistingSubmission";
 import type { Event, Child } from "@/types";
-import { CalendarDays, Loader2, Lock } from "lucide-react";
+import { CalendarDays, Camera, Loader2, Lock } from "lucide-react";
 
 interface EventFlowProps {
   event: Event;
@@ -66,7 +66,21 @@ export function EventFlow({ event, childRoster }: EventFlowProps) {
         )}
       </Card>
 
-      {event.what_to_bring?.trim() && (
+      {event.consent_type === "media" && event.media_outlets?.trim() && (
+        <Card className="p-5 border-amber">
+          <div className="flex items-start gap-3">
+            <Camera className="h-5 w-5 text-amber-dark shrink-0 mt-0.5" />
+            <div>
+              <h3 className="font-medium text-pine mb-2">איפה יפורסמו התמונות</h3>
+              <p className="text-sm text-pine-dark/80 leading-relaxed whitespace-pre-line">
+                {event.media_outlets}
+              </p>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {event.consent_type !== "media" && event.what_to_bring?.trim() && (
         <Card className="p-5">
           <h3 className="font-medium text-pine mb-2">מה להביא</h3>
           <p className="text-sm text-pine-dark/80 leading-relaxed whitespace-pre-line">

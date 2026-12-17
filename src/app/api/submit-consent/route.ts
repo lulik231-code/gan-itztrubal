@@ -40,10 +40,6 @@ export async function POST(req: NextRequest) {
     if (!form?.signatureDataUrl) {
       return NextResponse.json({ error: "חתימה דיגיטלית חסרה." }, { status: 400 });
     }
-    if (!form.generalConsentChecked) {
-      return NextResponse.json({ error: "יש לאשר את ההסכמה הכללית." }, { status: 400 });
-    }
-
     const supabase = getAnonClient();
 
     // ---- fetch event + child (also re-validates they're active via RLS) ----
@@ -65,6 +61,19 @@ export async function POST(req: NextRequest) {
 
     if (childError || !child) {
       return NextResponse.json({ error: "הילד/ה לא נמצא/ה ברשימה הפעילה." }, { status: 404 });
+    }
+
+    if (event.consent_type === "media") {
+      // Photo publication consent: the answer itself is required (approve or not);
+      // there is no health declaration, and "general consent" marks a completed form.
+      if (typeof form.photoConsentChecked !== "boolean") {
+        return NextResponse.json({ error: "יש לבחור אם אתם מאשרים או לא מאשרים פרסום." }, { status: 400 });
+      }
+      form.generalConsentChecked = true;
+      form.healthDeclarationChecked = false;
+      form.healthNotes = "";
+    } else if (!form.generalConsentChecked) {
+      return NextResponse.json({ error: "יש לאשר את ההסכמה הכללית." }, { status: 400 });
     }
 
     if (event.requires_health_declaration && !form.healthDeclarationChecked) {

@@ -5,7 +5,7 @@ import { PineconeMark } from "@/components/PineconeMark";
 import type { Event } from "@/types";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarDays, ChevronLeft } from "lucide-react";
+import { CalendarDays, ChevronLeft, Camera } from "lucide-react";
 
 export const dynamic = "force-dynamic"; // events list changes frequently; always fetch fresh
 
@@ -60,6 +60,12 @@ export default async function HomePage({
               <Card className="p-5 flex items-center gap-4 hover:border-amber transition-colors group">
                 <div className="flex-1 min-w-0">
                   <h3 className="text-lg font-medium text-pine-dark">{event.title}</h3>
+                  {event.consent_type === "media" && (
+                    <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 mt-1 rounded-full bg-amber/15 text-amber-dark">
+                      <Camera className="h-3 w-3" />
+                      אישור פרסום תמונות
+                    </span>
+                  )}
                   {event.description && (
                     <p className="text-sm text-pine-dark/60 mt-1 line-clamp-2">
                       {event.description}

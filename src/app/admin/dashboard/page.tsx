@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import Link from "next/link";
-import { Plus, CalendarDays, Users, FileCheck2 } from "lucide-react";
+import { Plus, CalendarDays, Users, FileCheck2, Camera } from "lucide-react";
 import type { Event } from "@/types";
 import { CopyEventLink } from "@/components/CopyEventLink";
 
@@ -48,12 +48,20 @@ export default async function AdminDashboardPage() {
             {childrenCount ?? 0} ילדים פעילים ברשימה
           </p>
         </div>
-        <Link href="/admin/events/new">
-          <Button className="flex items-center gap-2">
-            <Plus className="h-4 w-4" />
-            אירוע חדש
-          </Button>
-        </Link>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Link href="/admin/events/new?type=media">
+            <Button variant="secondary" className="flex items-center gap-2">
+              <Camera className="h-4 w-4" />
+              אישור פרסום במדיה
+            </Button>
+          </Link>
+          <Link href="/admin/events/new">
+            <Button className="flex items-center gap-2">
+              <Plus className="h-4 w-4" />
+              אירוע חדש
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {(!events || events.length === 0) && (
@@ -77,6 +85,12 @@ export default async function AdminDashboardPage() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="font-medium text-pine-dark">{event.title}</h3>
+                      {event.consent_type === "media" && (
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-amber/15 text-amber-dark inline-flex items-center gap-1">
+                          <Camera className="h-3 w-3" />
+                          פרסום במדיה
+                        </span>
+                      )}
                       {!event.is_active && (
                         <span className="text-xs px-2 py-0.5 rounded-full bg-sage-light text-pine-dark/60">
                           לא פעיל
@@ -90,7 +104,7 @@ export default async function AdminDashboardPage() {
                       </span>
                       <span className="flex items-center gap-1.5">
                         <FileCheck2 className="h-3.5 w-3.5" />
-                        {submissionCount} הגשות
+                        {submissionCount} {event.consent_type === "media" ? "תשובות" : "הגשות"}
                       </span>
                       {childrenCount ? (
                         <span className="flex items-center gap-1.5">

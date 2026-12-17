@@ -12,6 +12,7 @@ import {
   HEALTH_NOTES_LABEL,
   HEALTH_NOTES_MAX_LENGTH,
 } from "@/lib/healthDeclaration";
+import { MEDIA_APPROVE_LABEL, MEDIA_DECLINE_LABEL } from "@/lib/mediaConsent";
 
 export interface ConsentFormInitialValues {
   parent_full_name: string;
@@ -34,6 +35,7 @@ interface FormErrors {
   parentPhone?: string;
   healthDeclaration?: string;
   generalConsent?: string;
+  mediaChoice?: string;
   signature?: string;
 }
 
@@ -56,6 +58,11 @@ export function ConsentForm({ event, child, editing }: ConsentFormProps) {
   const [healthNotes, setHealthNotes] = useState(editing?.initial.health_notes ?? "");
   const [generalConsentChecked, setGeneralConsentChecked] = useState(false);
   const [photoConsentChecked, setPhotoConsentChecked] = useState(editing?.initial.photo_consent_checked ?? false);
+  // Media publication consent: the parent must actively pick approve or not approve.
+  const isMedia = event.consent_type === "media";
+  const [mediaChoice, setMediaChoice] = useState<boolean | null>(
+    isMedia ? (editing?.initial.photo_consent_checked ?? null) : null
+  );
 
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -71,7 +78,9 @@ export function ConsentForm({ event, child, editing }: ConsentFormProps) {
     if (event.requires_health_declaration && !healthDeclarationChecked) {
       newErrors.healthDeclaration = "יש לאשר כל סעיף בהצהרה הבריאותית כדי להמשיך";
     }
-    if (!generalConsentChecked) {
+    if (isMedia) {
+      if (mediaChoice === null) newErrors.mediaChoice = "יש לבחור אם אתם מאשרים או לא מאשרים פרסום";
+    } else if (!generalConsentChecked) {
       newErrors.generalConsent = "יש לאשר את ההסכמה הכללית כדי להמשיך";
     }
     if (sigPadRef.current?.isEmpty()) {
@@ -112,10 +121,13 @@ export function ConsentForm({ event, child, editing }: ConsentFormProps) {
             parentPhone,
             parentIdNumber,
             notes,
-            healthDeclarationChecked,
-            healthNotes,
-            generalConsentChecked,
-            photoConsentChecked: event.requires_health_declaration === null ? null : photoConsentChecked,
+            healthDeclarationChecked: isMedia ? false : healthDeclarationChecked,
+            healthNotes: isMedia ? "" : healthNotes,
+            // For a media consent, "general consent" only marks that the form was completed.
+            generalConsentChecked: isMedia ? true : generalConsentChecked,
+            photoConsentChecked: isMedia
+              ? mediaChoice
+              : event.requires_health_declaration === null ? null : photoConsentChecked,
             signatureDataUrl,
           },
         }),
@@ -130,7 +142,7 @@ export function ConsentForm({ event, child, editing }: ConsentFormProps) {
       }
 
       router.push(
-        `/event/${event.id}/success?child=${encodeURIComponent(child.full_name)}${editing ? "&edited=1" : ""}`
+        `/event/${event.id}/success?child=${encodeURIComponent(child.full_name)}${editing ? "&edited=1" : ""}${isMedia ? "&type=media" : ""}`
       );
     } catch {
       setSubmitError("שגיאת תקשורת. בדקו את החיבור לאינטרנט ונסו שוב.");
@@ -175,6 +187,44 @@ export function ConsentForm({ event, child, editing }: ConsentFormProps) {
         </div>
       </Card>
 
+      {isMedia ? (
+        <Card className="p-5">
+          <h3 className="font-medium text-pine mb-3">אישור פרסום תמונות</h3>
+          <p className="text-sm text-pine-dark/80 leading-relaxed mb-4 whitespace-pre-line">{event.consent_text}</p>
+          <div className="flex flex-col gap-3" role="radiogroup" aria-label="אישור פרסום תמונות">
+            {([
+              { value: true, label: MEDIA_APPROVE_LABEL },
+              { value: false, label: MEDIA_DECLINE_LABEL },
+            ] as const).map(({ value, label }) => {
+              const selected = mediaChoice === value;
+              return (
+                <label
+                  key={String(value)}
+                  className={`flex items-center gap-3 rounded-xl border p-4 cursor-pointer transition-colors ${
+                    errors.mediaChoice && mediaChoice === null
+                      ? "border-clay bg-clay/5"
+                      : selected
+                        ? "border-pine bg-sage-light"
+                        : "border-line bg-card"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="media-choice"
+                    checked={selected}
+                    onChange={() => setMediaChoice(value)}
+                    className="h-5 w-5 accent-[#2F5233] shrink-0"
+                  />
+                  <span className="text-sm text-pine-dark leading-relaxed">{label}</span>
+                </label>
+              );
+            })}
+          </div>
+          {errors.mediaChoice && (
+            <p id="form-errors-anchor" className="text-sm text-clay mt-3">{errors.mediaChoice}</p>
+          )}
+        </Card>
+      ) : (
       <Card className="p-5">
         <h3 className="font-medium text-pine mb-3">הצהרת הסכמה</h3>
         <p className="text-sm text-pine-dark/80 leading-relaxed mb-4">{event.consent_text}</p>
@@ -205,8 +255,9 @@ export function ConsentForm({ event, child, editing }: ConsentFormProps) {
           </p>
         )}
       </Card>
+      )}
 
-      {event.requires_health_declaration && (
+      {!isMedia && event.requires_health_declaration && (
         <Card className="p-5">
           <h3 className="font-medium text-pine mb-3">הצהרה בריאותית</h3>
           <p className="text-sm text-pine-dark/60 mb-4">יש לאשר כל סעיף בנפרד.</p>
@@ -243,7 +294,7 @@ export function ConsentForm({ event, child, editing }: ConsentFormProps) {
       )}
 
       <Card className="p-5">
-        <Field label="הערות נוספות (לדוגמה: רגישויות, מידע רפואי נוסף)">
+        <Field label={isMedia ? "הערות (רשות)" : "הערות נוספות (לדוגמה: רגישויות, מידע רפואי נוסף)"}>
           <Textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
@@ -273,7 +324,9 @@ export function ConsentForm({ event, child, editing }: ConsentFormProps) {
           ? "שולח ויוצר מסמך..."
           : editing
             ? "עדכון הטופס וחתימה מחדש"
-            : "אישור וחתימה על הטופס"}
+            : isMedia
+              ? "שליחת התשובה וחתימה"
+              : "אישור וחתימה על הטופס"}
       </Button>
     </form>
   );

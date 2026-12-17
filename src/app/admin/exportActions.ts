@@ -89,7 +89,7 @@ export async function getEventExportAction(eventId: string): Promise<ExportResul
   if (files.length === 0) return { ok: false, error: "שגיאה ביצירת קישורי ההורדה." };
 
   const csv = toCsv(
-    ["שם הילד/ה", "כיתה", "הורה חותם/ת", "טלפון", "ת.ז. הורה", "פרטים רפואיים", "הערות", "אישור צילום", "תאריך הגשה", "עודכן על ידי ההורה", "שם הקובץ"],
+    ["שם הילד/ה", "כיתה", "הורה חותם/ת", "טלפון", "ת.ז. הורה", "פרטים רפואיים", "הערות", event.consent_type === "media" ? "מאשר/ת פרסום במדיה" : "אישור צילום", "תאריך הגשה", "עודכן על ידי ההורה", "שם הקובץ"],
     subs.map((s, i) => [
       s.children?.full_name,
       s.children?.class_name,

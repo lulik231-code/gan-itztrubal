@@ -20,10 +20,13 @@ export function SubmissionsTable({
   submissions,
   eventDate,
   openChildIds,
+  isMedia = false,
 }: {
   submissions: SubmissionWithRelations[];
   eventDate: string | null;
   openChildIds: string[];
+  /** Photo publication consent: hide the health columns and label the answer column. */
+  isMedia?: boolean;
 }) {
   const [accessBusyId, setAccessBusyId] = useState<string | null>(null);
   // Editing is locked for parents from the event day onward.
@@ -89,7 +92,7 @@ export function SubmissionsTable({
   if (submissions.length === 0) {
     return (
       <p className="text-sm text-pine-dark/60 py-6 text-center">
-        עדיין לא הוגשו טפסי הסכמה לאירוע זה.
+        {isMedia ? "עדיין אף הורה לא ענה." : "עדיין לא הוגשו טפסי הסכמה לאירוע זה."}
       </p>
     );
   }
@@ -102,9 +105,9 @@ export function SubmissionsTable({
             <th className="font-medium py-2 pr-2">ילד/ה</th>
             <th className="font-medium py-2">הורה חותם/ת</th>
             <th className="font-medium py-2">טלפון</th>
-            <th className="font-medium py-2">בריאותי</th>
-            <th className="font-medium py-2">פרטים רפואיים</th>
-            <th className="font-medium py-2">צילום</th>
+            {!isMedia && <th className="font-medium py-2">בריאותי</th>}
+            {!isMedia && <th className="font-medium py-2">פרטים רפואיים</th>}
+            <th className="font-medium py-2">{isMedia ? "מאשר/ת פרסום" : "צילום"}</th>
             <th className="font-medium py-2">תאריך הגשה</th>
             <th className="font-medium py-2"></th>
           </tr>
@@ -117,6 +120,7 @@ export function SubmissionsTable({
               </td>
               <td className="py-3 text-pine-dark/80">{s.parent_full_name}</td>
               <td className="py-3 text-pine-dark/80" dir="ltr">{s.parent_phone}</td>
+              {!isMedia && (
               <td className="py-3">
                 {s.health_declaration_checked ? (
                   <CheckCircle2 className="h-4 w-4 text-pine" />
@@ -124,6 +128,8 @@ export function SubmissionsTable({
                   <XCircle className="h-4 w-4 text-sage" />
                 )}
               </td>
+              )}
+              {!isMedia && (
               <td className="py-3 pl-3 max-w-[220px] text-pine-dark/80 whitespace-pre-line break-words">
                 {s.health_notes ? (
                   <span className="text-clay font-medium">{s.health_notes}</span>
@@ -131,9 +137,20 @@ export function SubmissionsTable({
                   <span className="text-pine-dark/40">—</span>
                 )}
               </td>
+              )}
               <td className="py-3">
                 {s.photo_consent_checked === null ? (
                   <span className="text-pine-dark/40">—</span>
+                ) : isMedia ? (
+                  s.photo_consent_checked ? (
+                    <span className="inline-flex items-center gap-1 text-pine font-medium">
+                      <CheckCircle2 className="h-4 w-4" /> מאשר/ת
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-clay font-medium">
+                      <XCircle className="h-4 w-4" /> לא מאשר/ת
+                    </span>
+                  )
                 ) : s.photo_consent_checked ? (
                   <CheckCircle2 className="h-4 w-4 text-pine" />
                 ) : (
